@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Tus enlaces a mano, en un solo lugar.">
+    <title>Web Links</title>
+    <script src="./theme.js"></script>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="shell topbar-inner">
+            <a class="brand" href="./">
+                <span class="brand-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" focusable="false"><use href="./assets/link.svg#icon-link"/></svg></span>
+                <span>Web Links</span>
+            </a>
+            <div class="topbar-actions">
+                <button id="theme-button" class="button icon-button" type="button" aria-label="Cambiar tema">
+                    <svg class="icon theme-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./assets/moon.svg#icon-moon"/></svg>
+                    <svg class="icon theme-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./assets/sun.svg#icon-sun"/></svg>
+                </button>
+                <button id="manage-button" class="button button-edit" type="button">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./assets/edit.svg#icon-edit"/></svg>
+                    Editar enlaces
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="shell main-content">
+        <section class="intro" aria-labelledby="page-title">
+            <div class="intro-copy">
+                <h1 id="page-title">Tus enlaces<span>.</span></h1>
+                <p id="link-count" role="status">Cargando enlaces…</p>
+            </div>
+            <div class="intro-art" aria-hidden="true"><i></i><i></i><i></i></div>
+        </section>
+
+        <p id="page-error" class="message error" role="alert" hidden></p>
+        <noscript><p class="message error">Activa JavaScript para ver y gestionar los enlaces.</p></noscript>
+        <div id="link-groups" class="link-groups"></div>
+        <section class="link-group">
+            <h2 id="ungrouped-heading" class="link-group-title" hidden>Sin grupo</h2>
+            <ul id="link-grid" class="link-grid" aria-label="Enlaces guardados"></ul>
+        </section>
+        <section id="empty-state" class="empty-state" hidden>
+            <svg class="icon empty-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./assets/plus.svg#icon-plus"/></svg>
+            <h2>Tu lista está vacía</h2>
+            <button id="first-link" class="button button-primary" type="button">Añadir un enlace</button>
+        </section>
+    </main>
+
+    <dialog id="manager" class="manager" aria-labelledby="manager-title">
+        <header class="manager-header">
+            <h2 id="manager-title">Editar enlaces</h2>
+            <button id="close-manager" class="button icon-button" type="button" aria-label="Cerrar edición" autofocus>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./assets/close.svg#icon-close"/></svg>
+            </button>
+        </header>
+
+        <div id="manager-list-view" class="manager-body">
+            <p id="manager-notice" class="message" role="status" hidden></p>
+            <p id="order-status" class="order-announcement" role="status"></p>
+            <p id="manager-order-hint" class="field-hint" hidden>Arrastra desde el asa. Con el teclado, usa las flechas arriba y abajo dentro del grupo.</p>
+            <div id="manager-list"></div>
+            <p id="manager-empty" class="muted" hidden>Todavía no hay enlaces.</p>
+            <div class="manager-actions">
+                <button id="add-group" class="button button-quiet" type="button">Añadir grupo</button>
+                <button id="add-link" class="button button-primary" type="button">Añadir enlace</button>
+            </div>
+        </div>
+
+        <form id="link-form" class="manager-body" hidden>
+            <fieldset id="form-fields" class="form-fields">
+                <legend id="form-title" class="form-title">Nuevo enlace</legend>
+
+                <label for="link-title">Nombre</label>
+                <input id="link-title" name="title" type="text" placeholder="Ej. Panel de servicios" maxlength="80" required>
+
+                <fieldset class="url-kind">
+                    <legend>Tipo de URL</legend>
+                    <div class="segmented">
+                        <label><input name="url_kind" type="radio" value="absolute" checked><span>Absoluta</span></label>
+                        <label><input name="url_kind" type="radio" value="relative"><span>Relativa</span></label>
+                    </div>
+                </fieldset>
+
+                <div class="url-field">
+                    <label for="link-url">Dirección</label>
+                    <input id="link-url" name="url" type="text" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="2048" aria-describedby="url-hint" required>
+                    <p id="url-hint" class="field-hint"></p>
+                </div>
+
+                <div id="link-group-field" class="group-field">
+                    <label for="link-group">Grupo</label>
+                    <select id="link-group" name="group_id"></select>
+                </div>
+
+                <div class="icon-field">
+                    <div id="icon-preview" class="tile-icon preview" aria-hidden="true"></div>
+                    <div>
+                        <label for="link-icon">Icono personalizado <span class="optional">(opcional)</span></label>
+                        <input id="link-icon" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="icon-hint">
+                        <p id="icon-hint" class="field-hint">
+                            Se recomienda una imagen cuadrada de 256 × 256 px.<br>
+                            PNG, JPG o WebP · hasta 2048 × 2048 px y 512 KB.
+                        </p>
+                        <button id="remove-icon" class="text-button" type="button" hidden>Quitar icono</button>
+                    </div>
+                </div>
+            </fieldset>
+
+            <p id="form-error" class="message error" role="alert" hidden></p>
+            <div id="delete-confirm" class="delete-confirm" hidden>
+                <p>¿Eliminar este enlace?</p>
+                <button id="confirm-delete" class="button button-danger" type="button">Eliminar</button>
+                <button id="cancel-delete" class="button button-quiet" type="button">Conservar</button>
+            </div>
+            <div class="manager-actions form-actions">
+                <button id="delete-link" class="text-button danger-text" type="button" hidden>Eliminar enlace</button>
+                <button id="cancel-form" class="button button-quiet" type="button">Volver</button>
+                <button id="save-link" class="button button-primary" type="submit">Guardar enlace</button>
+            </div>
+        </form>
+
+        <form id="group-form" class="manager-body" hidden>
+            <fieldset id="group-fields" class="form-fields">
+                <legend id="group-form-title" class="form-title">Nuevo grupo</legend>
+                <label for="group-name">Nombre del grupo</label>
+                <input id="group-name" name="name" type="text" maxlength="80" required>
+            </fieldset>
+            <p id="group-error" class="message error" role="alert" hidden></p>
+            <div id="group-delete-confirm" class="delete-confirm" hidden>
+                <p>¿Eliminar el grupo? Sus enlaces pasarán a «Sin grupo».</p>
+                <button id="confirm-delete-group" class="button button-danger" type="button">Eliminar</button>
+                <button id="cancel-delete-group" class="button button-quiet" type="button">Conservar</button>
+            </div>
+            <div class="manager-actions form-actions">
+                <button id="delete-group" class="text-button danger-text" type="button" hidden>Eliminar grupo</button>
+                <button id="cancel-group-form" class="button button-quiet" type="button">Volver</button>
+                <button id="save-group" class="button button-primary" type="submit">Guardar grupo</button>
+            </div>
+        </form>
+    </dialog>
+
+    <template id="link-group-template">
+        <section class="link-group">
+            <h2 class="link-group-title"></h2>
+            <ul class="link-grid"></ul>
+        </section>
+    </template>
+
+    <template id="card-template">
+        <li>
+            <a class="link-card" target="_blank" rel="noopener noreferrer">
+                <span class="tile-icon" aria-hidden="true"></span>
+                <span class="card-text"><strong></strong><span></span></span>
+                <span class="launch-arrow" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" focusable="false"><use href="./assets/arrow-up-right.svg#icon-arrow-up-right"/></svg></span>
+            </a>
+        </li>
+    </template>
+
+    <template id="manager-group-template">
+        <section class="manager-group">
+            <div class="manager-group-heading">
+                <h3></h3>
+                <button class="text-button edit-group" type="button">Editar grupo</button>
+            </div>
+            <ul class="manager-list">
+                <li class="manager-group-empty">Suelta aquí un enlace</li>
+            </ul>
+        </section>
+    </template>
+
+    <template id="manager-row-template">
+        <li>
+            <button class="reorder-handle" type="button" aria-describedby="manager-order-hint" aria-keyshortcuts="ArrowUp ArrowDown">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./assets/grip.svg#icon-grip"/></svg>
+            </button>
+            <button class="manager-row" type="button">
+                <span class="tile-icon" aria-hidden="true"></span>
+                <span class="card-text"><strong></strong><span></span></span>
+                <svg class="icon row-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./assets/chevron-right.svg#icon-chevron-right"/></svg>
+            </button>
+        </li>
+    </template>
+
+    <template id="default-icon-template">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./assets/link.svg#icon-link"/></svg>
+    </template>
+</body>
+</html>
