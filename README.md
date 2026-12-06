@@ -19,10 +19,9 @@ Edita `.env` en la raíz. Si falta, crea el archivo a partir de `.env.example`.
 
 ```dotenv
 WEB_LINKS_PORT=3000
-WEB_LINKS_BIND=127.0.0.1
 ```
 
-`WEB_LINKS_PORT` es el puerto del equipo anfitrión. Vuelve a lanzar el script para aplicar cambios. `WEB_LINKS_BIND` limita el acceso a tu equipo por defecto. Usa `0.0.0.0` si quieres entrar desde otros dispositivos de una red de confianza. Cualquier visitante con acceso a la página puede usar el editor.
+`WEB_LINKS_PORT` es el puerto publicado por Docker en el equipo anfitrión. Vuelve a lanzar el script para aplicar cambios. Desde otro dispositivo de la misma red, abre `http://IP_DEL_EQUIPO:3000` con el puerto configurado en `.env`. Cualquier persona que pueda abrir la página puede usar el editor.
 
 ## Editar enlaces
 

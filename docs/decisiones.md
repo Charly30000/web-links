@@ -16,7 +16,7 @@
 ## Datos y despliegue
 
 - El almacenamiento está en el equipo que ejecuta la aplicación. Docker monta `./data`, que contiene `links.json` y `icons/`. Mantén vacío el catálogo inicial y guarda las tarjetas y sus iconos personalizados en `./data`.
-- Docker Compose publica el puerto `3000` en `127.0.0.1` por defecto. El puerto y la interfaz se configuran en `.env` con `WEB_LINKS_PORT` y `WEB_LINKS_BIND`. El acceso por red local se activa cambiando la interfaz.
+- Docker Compose publica el puerto indicado por `WEB_LINKS_PORT` en `.env`, con `3000` por defecto. El mapeo permite abrir la página desde la IP de red del equipo anfitrión y dirige las peticiones al puerto interno `8080`.
 - Los scripts de arranque están en `scripts/start.cmd` para Windows y `scripts/start.sh` para Linux. La imagen final contiene el ejecutable compilado con la web incorporada.
 
 ## Licencia

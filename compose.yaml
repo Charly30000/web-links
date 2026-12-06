@@ -2,7 +2,7 @@ services:
   web-links:
     build: .
     ports:
-      - "${WEB_LINKS_BIND:-127.0.0.1}:${WEB_LINKS_PORT:-3000}:8080"
+      - "${WEB_LINKS_PORT:-3000}:8080"
     volumes:
       - ./data:/data
     read_only: true
