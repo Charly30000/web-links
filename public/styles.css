@@ -201,8 +201,9 @@ a { color: inherit; }
 .manager-body { padding: 20px 23px 23px; }
 #manager-order-hint { margin: 0 0 8px; }
 .order-announcement { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.manager-group-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
-.manager-group-heading h3 { margin: 0; font-size: .94rem; overflow-wrap: anywhere; }
+#manager-list { position: relative; }
+.manager-group-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.manager-group-heading h3 { flex: 1; min-width: 0; margin: 0; font-size: .94rem; overflow-wrap: anywhere; }
 .manager-group-heading .edit-group { flex: none; margin-top: 0; }
 .manager-list { position: relative; padding: 0; margin: 0 0 16px; list-style: none; }
 .manager-list li { position: relative; display: flex; align-items: center; gap: 5px; }
@@ -223,8 +224,9 @@ a { color: inherit; }
     touch-action: none;
 }
 .reorder-handle:hover { background: var(--accent-soft); color: var(--accent); }
-.manager-list .is-dragging { border-radius: 10px; outline: 1px dashed var(--hero-line); outline-offset: -2px; background: var(--accent-soft); }
-.manager-list .is-dragging > * { visibility: hidden; }
+.group-reorder-handle { min-height: 34px; }
+.is-dragging { border-radius: 10px; outline: 1px dashed var(--hero-line); outline-offset: -2px; background: var(--accent-soft); }
+.is-dragging > * { visibility: hidden; }
 .reorder-ghost {
     position: fixed;
     top: 0;
@@ -240,6 +242,8 @@ a { color: inherit; }
     pointer-events: none;
 }
 .reorder-ghost .reorder-handle { background: var(--accent-soft); color: var(--accent); }
+.reorder-group-ghost .manager-group-heading { flex: 1; min-width: 0; margin-bottom: 0; padding: 5px; }
+.reorder-group-ghost .edit-group { visibility: hidden; }
 .manager-row { flex: 1; min-width: 0; border: 0; border-radius: 10px; background: none; padding: 10px 6px; }
 .manager-row:hover { background: var(--subtle); }
 .manager-row .tile-icon { width: 38px; height: 38px; flex-basis: 38px; border-radius: 9px; }
@@ -264,6 +268,7 @@ a { color: inherit; }
 .field-hint { color: var(--muted); margin: 6px 0 0; font-size: .78rem; }
 .optional { font-weight: 400; color: var(--muted); }
 .icon-field { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; }
+.icon-field.is-drag-over { border-color: var(--accent); background: var(--accent-soft); }
 .icon-field > div:last-child { min-width: 0; }
 .icon-field input { display: block; width: 100%; margin-top: 6px; font-size: .79rem; }
 .icon-field input::file-selector-button { border: 1px solid var(--line); color: var(--text); background: var(--surface); border-radius: 6px; padding: 5px 8px; margin-right: 6px; cursor: pointer; }

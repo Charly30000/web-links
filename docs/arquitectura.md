@@ -19,6 +19,7 @@ El catálogo y sus relaciones de grupo se guardan juntos en la misma escritura. 
 
 - `GET /api/catalog` carga en una petición los enlaces y los grupos. `GET /api/links` sigue devolviendo la lista de enlaces.
 - `POST /api/groups` crea un grupo. `PUT /api/groups/{id}` cambia su nombre y `DELETE /api/groups/{id}` lo elimina y deja sus enlaces sin grupo. Las tres rutas devuelven el catálogo actualizado.
+- `PUT /api/groups/{id}/position` mueve un grupo antes de otro usando `before`. Un `before` nulo coloca el grupo al final de los grupos con nombre. Devuelve el catálogo actualizado.
 - Los formularios de alta y edición de enlaces admiten `group_id`. Omitirlo en una edición conserva la asignación. Enviar el campo vacío quita el grupo.
 - `PUT /api/links/{id}/position` admite `before` y `group_id`. Un `before` nulo coloca el enlace al final del grupo de destino. Omitir `group_id` conserva el grupo actual y enviarlo como `null` lo deja sin grupo.
 

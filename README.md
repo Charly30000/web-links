@@ -29,9 +29,11 @@ Abre **Editar enlaces** para crear, modificar o eliminar tarjetas. Una URL **abs
 
 Usa **Añadir grupo** para organizar las tarjetas en secciones. Puedes elegir un grupo al editar el enlace, arrastrarlo de una sección a otra o dejarlo en **Sin grupo**. Al eliminar un grupo, sus enlaces pasan a **Sin grupo**.
 
+Para cambiar la posición de un grupo, arrastra desde el asa que aparece junto a su nombre o usa las flechas arriba y abajo con el asa seleccionada. El orden se guarda y se refleja en la página principal.
+
 Para cambiar el orden, arrastra un enlace desde el asa. Una copia con sombra sigue al puntero y las filas se apartan para dejar hueco. También puedes seleccionar el asa y pulsar la flecha arriba o abajo para cambiar la posición dentro de una sección. El orden se guarda al soltar la tarjeta.
 
-Para los iconos personalizados se recomienda una imagen cuadrada de **256 × 256 píxeles**. El editor acepta PNG, JPG y WebP de hasta 2048 × 2048 píxeles y 512 KB.
+Para los iconos personalizados, selecciona un archivo o arrástralo desde tus archivos a la caja **Icono personalizado**. Se recomienda una imagen cuadrada de **256 × 256 píxeles**. El editor acepta PNG, JPG y WebP de hasta 2048 × 2048 píxeles y 512 KB.
 
 ## Datos y copias de seguridad
 

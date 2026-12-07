@@ -9,6 +9,7 @@ const form = byId('link-form');
 const titleInput = byId('link-title');
 const urlInput = byId('link-url');
 const fileInput = byId('link-icon');
+const iconField = byId('icon-field');
 const linkGroupInput = byId('link-group');
 const deleteConfirm = byId('delete-confirm');
 const managerNotice = byId('manager-notice');
@@ -30,6 +31,7 @@ let iconRemoved = false;
 let busy = false;
 let loaded = false;
 let pressedBackdrop = false;
+let fileDragDepth = 0;
 
 function showMessage(element, message = '') {
     element.textContent = message;
@@ -157,8 +159,13 @@ function renderManagerList() {
         const section = byId('manager-group-template').content.cloneNode(true);
         const list = section.querySelector('ul');
         const groupButton = section.querySelector('.edit-group');
+        const groupHandle = section.querySelector('.group-reorder-handle');
+        if (group.id) section.firstElementChild.dataset.groupId = group.id;
         section.querySelector('h3').textContent = group.name;
         section.querySelector('.manager-group-heading').hidden = !groups.length;
+        groupHandle.hidden = !group.id || groups.length < 2;
+        groupHandle.disabled = busy;
+        groupHandle.setAttribute('aria-label', `Mover grupo ${group.name}`);
         groupButton.hidden = !group.id;
         groupButton.disabled = busy;
         groupButton.setAttribute('aria-label', `Editar grupo ${group.name}`);
@@ -169,17 +176,18 @@ function renderManagerList() {
         return section;
     }));
     byId('manager-empty').hidden = !loaded || sections.length > 0;
-    byId('manager-order-hint').hidden = !canReorder;
+    byId('manager-order-hint').hidden = !canReorder && groups.length < 2;
 }
 
 function managerShowsOrder() {
     const { named, ungrouped } = sectionsByGroup();
-    const expected = new Map([...named, ungrouped].map((group) => [group.id ?? '', group.links]));
+    const expected = [...named, ungrouped];
     const lists = managerList.querySelectorAll('.manager-list');
-    return lists.length === expected.size && [...lists].every((list) => {
-        const groupLinks = expected.get(list.dataset.groupId);
+    return lists.length === expected.length && [...lists].every((list, position) => {
+        const { id, links: groupLinks } = expected[position];
         const rows = [...list.querySelectorAll('li[data-link-id]')];
-        return groupLinks?.length === rows.length && rows.every((row, index) => row.dataset.linkId === groupLinks[index].id);
+        return (id ?? '') === list.dataset.groupId && groupLinks.length === rows.length
+            && rows.every((row, index) => row.dataset.linkId === groupLinks[index].id);
     });
 }
 
@@ -228,6 +236,29 @@ function refreshPreview() {
     byId('remove-icon').hidden = !source;
 }
 
+function iconSelectionError(file) {
+    if (file.size > maxIconBytes) return 'El icono puede ocupar hasta 512 KB.';
+    const knownMime = fileInput.accept.split(',').includes(file.type);
+    const knownExtension = /\.(png|jpe?g|webp)$/i.test(file.name);
+    return knownMime || knownExtension ? '' : 'Selecciona una imagen PNG, JPG o WebP.';
+}
+
+function showSelectedIcon(file, error = '') {
+    releasePreview();
+    showMessage(formError, error);
+    if (file) previewUrl = URL.createObjectURL(file);
+    refreshPreview();
+}
+
+function resetIconDrop() {
+    fileDragDepth = 0;
+    iconField.classList.remove('is-drag-over');
+}
+
+function isFileDrag(event) {
+    return Array.from(event.dataTransfer?.types ?? []).includes('Files');
+}
+
 function updateUrlHint() {
     const relative = form.elements.url_kind.value === 'relative';
     urlInput.placeholder = relative ? '/panel' : 'https://ejemplo.com';
@@ -241,6 +272,7 @@ function showForm(link = null) {
     currentLink = link;
     iconRemoved = false;
     releasePreview();
+    resetIconDrop();
     form.reset();
     form.elements.url_kind.value = link?.url_kind ?? 'absolute';
     titleInput.value = link?.title ?? '';
@@ -261,6 +293,7 @@ function showForm(link = null) {
 
 function returnToList(message = '', focusId = currentLink?.id) {
     releasePreview();
+    resetIconDrop();
     currentLink = null;
     currentGroup = null;
     form.hidden = true;
@@ -294,27 +327,41 @@ async function editRequest(path, options) {
     throw Object.assign(new Error(data.error ?? 'No se pudo completar el cambio. Inténtalo de nuevo.'), { status: response.status });
 }
 
-async function moveLink(id, before, groupId) {
+async function savePosition(resource, id, before, groupId) {
     if (busy) return;
+    const movingGroup = resource === 'groups';
+    const focusOptions = { preventScroll: true };
+    const focusMoved = () => {
+        if (!movingGroup) {
+            focusManagerRow(id, '.reorder-handle', focusOptions);
+            return;
+        }
+        const section = [...managerList.children].find((item) => item.dataset.groupId === id);
+        (section?.querySelector('.group-reorder-handle:not([hidden])') ?? byId('add-group')).focus(focusOptions);
+    };
     busy = true;
     managerList.setAttribute('aria-busy', 'true');
     orderStatus.textContent = '';
-    focusManagerRow(id, '.reorder-handle', { preventScroll: true });
+    focusMoved();
     const previous = new Map(links.map((link) => [link.id, link]));
+    const previousGroups = new Map(groups.map((group) => [group.id, group.name]));
     try {
-        const response = await editRequest(`./api/links/${encodeURIComponent(id)}/position`, {
+        const response = await editRequest(`./api/${resource}/${encodeURIComponent(id)}/position`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ before, group_id: groupId }),
+            body: JSON.stringify(movingGroup ? { before } : { before, group_id: groupId }),
         });
-        links = await response.json();
+        const result = await response.json();
+        if (movingGroup) ({ links, groups } = result);
+        else links = result;
         const sameContent = links.length === previous.size && links.every((link) => {
             const old = previous.get(link.id);
             return old && old.title === link.title && old.url === link.url && old.url_kind === link.url_kind
                 && storedIcon(old) === storedIcon(link);
         });
+        const sameGroups = groups.length === previousGroups.size && groups.every((group) => previousGroups.get(group.id) === group.name);
         renderCards(sameContent);
-        if (!sameContent || !managerShowsOrder()) renderManagerList();
+        if (!sameContent || !sameGroups || !managerShowsOrder()) renderManagerList();
         if (managerNotice.hidden) orderStatus.textContent = 'Orden guardado.';
         else showManagerNotice('Orden guardado.');
     } catch (error) {
@@ -323,7 +370,7 @@ async function moveLink(id, before, groupId) {
     } finally {
         setBusy(false);
         managerList.removeAttribute('aria-busy');
-        focusManagerRow(id, '.reorder-handle', { preventScroll: true });
+        focusMoved();
     }
 }
 
@@ -465,21 +512,49 @@ dialog.addEventListener('click', (event) => {
 dialog.addEventListener('cancel', (event) => {
     if (busy) event.preventDefault();
 });
-dialog.addEventListener('close', releasePreview);
+dialog.addEventListener('close', () => {
+    releasePreview();
+    resetIconDrop();
+});
 form.addEventListener('submit', saveLink);
 form.querySelectorAll('input[name="url_kind"]').forEach((input) => input.addEventListener('change', updateUrlHint));
 titleInput.addEventListener('input', refreshPreview);
 fileInput.addEventListener('change', () => {
-    releasePreview();
-    showMessage(formError);
     const file = fileInput.files[0];
-    if (file && file.size > maxIconBytes) {
-        fileInput.value = '';
-        showMessage(formError, 'El icono puede ocupar hasta 512 KB.');
-    } else if (file) {
-        previewUrl = URL.createObjectURL(file);
+    const error = file ? iconSelectionError(file) : '';
+    if (error) fileInput.value = '';
+    showSelectedIcon(error ? null : file, error);
+});
+iconField.addEventListener('dragenter', (event) => {
+    if (busy || !isFileDrag(event)) return;
+    fileDragDepth++;
+    iconField.classList.add('is-drag-over');
+});
+iconField.addEventListener('dragover', (event) => {
+    if (!isFileDrag(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = busy ? 'none' : 'copy';
+});
+iconField.addEventListener('dragleave', () => {
+    if (fileDragDepth > 0) fileDragDepth--;
+    if (!fileDragDepth) resetIconDrop();
+});
+iconField.addEventListener('drop', (event) => {
+    const files = event.dataTransfer?.files;
+    if (!files?.length && !isFileDrag(event)) return;
+    event.preventDefault();
+    resetIconDrop();
+    if (busy || !files?.length) return;
+    const file = files[0];
+    const error = files.length === 1 ? iconSelectionError(file) : 'Suelta una sola imagen para el icono.';
+    if (error) {
+        showMessage(formError, error);
+        return;
     }
-    refreshPreview();
+    const selection = new DataTransfer();
+    selection.items.add(file);
+    fileInput.files = selection.files;
+    showSelectedIcon(file);
 });
 byId('remove-icon').addEventListener('click', () => {
     releasePreview();
@@ -489,5 +564,5 @@ byId('remove-icon').addEventListener('click', () => {
     fileInput.focus();
 });
 
-enableReordering(managerList, dialog, moveLink, () => busy);
+enableReordering(managerList, dialog, savePosition, () => busy);
 loadLinks();

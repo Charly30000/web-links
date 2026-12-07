@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="light dark">
     <meta name="description" content="Tus enlaces a mano, en un solo lugar.">
     <title>Web Links</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
     <script src="./theme.js"></script>
     <link rel="stylesheet" href="./styles.css">
     <script type="module" src="./app.js"></script>
@@ -64,7 +65,7 @@
         <div id="manager-list-view" class="manager-body">
             <p id="manager-notice" class="message" role="status" hidden></p>
             <p id="order-status" class="order-announcement" role="status"></p>
-            <p id="manager-order-hint" class="field-hint" hidden>Arrastra desde el asa. Con el teclado, usa las flechas arriba y abajo dentro del grupo.</p>
+            <p id="manager-order-hint" class="field-hint" hidden>Arrastra desde el asa o usa las flechas arriba y abajo.</p>
             <div id="manager-list"></div>
             <p id="manager-empty" class="muted" hidden>Todavía no hay enlaces.</p>
             <div class="manager-actions">
@@ -99,12 +100,13 @@
                     <select id="link-group" name="group_id"></select>
                 </div>
 
-                <div class="icon-field">
+                <div id="icon-field" class="icon-field">
                     <div id="icon-preview" class="tile-icon preview" aria-hidden="true"></div>
                     <div>
                         <label for="link-icon">Icono personalizado <span class="optional">(opcional)</span></label>
                         <input id="link-icon" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="icon-hint">
                         <p id="icon-hint" class="field-hint">
+                            Arrastra aquí una imagen desde tus archivos.<br>
                             Se recomienda una imagen cuadrada de 256 × 256 px.<br>
                             PNG, JPG o WebP · hasta 2048 × 2048 px y 512 KB.
                         </p>
@@ -166,6 +168,9 @@
     <template id="manager-group-template">
         <section class="manager-group">
             <div class="manager-group-heading">
+                <button class="reorder-handle group-reorder-handle" type="button" aria-describedby="manager-order-hint" aria-keyshortcuts="ArrowUp ArrowDown">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./assets/grip.svg#icon-grip"/></svg>
+                </button>
                 <h3></h3>
                 <button class="text-button edit-group" type="button">Editar grupo</button>
             </div>

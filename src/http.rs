@@ -30,6 +30,7 @@ pub fn router(store: Store) -> Router {
         .route("/api/catalog", get(get_catalog))
         .route("/api/groups", axum::routing::post(create_group))
         .route("/api/groups/{id}", axum::routing::put(update_group).delete(delete_group))
+        .route("/api/groups/{id}/position", axum::routing::put(move_group))
         .route("/api/links", get(list_links).post(create_link))
         .route("/api/links/{id}", axum::routing::put(update_link).delete(delete_link))
         .route("/api/links/{id}/position", axum::routing::put(move_link))
@@ -49,6 +50,7 @@ async fn icon_asset(Path(name): Path<String>) -> Response {
         "chevron-right.svg" => include_str!("../public/assets/chevron-right.svg"),
         "close.svg" => include_str!("../public/assets/close.svg"),
         "edit.svg" => include_str!("../public/assets/edit.svg"),
+        "favicon.svg" => include_str!("../public/assets/favicon.svg"),
         "grip.svg" => include_str!("../public/assets/grip.svg"),
         "link.svg" => include_str!("../public/assets/link.svg"),
         "moon.svg" => include_str!("../public/assets/moon.svg"),
@@ -110,6 +112,21 @@ async fn update_group(
 ) -> Result<Json<Catalog>, ApiError> {
     require_edit_header(&headers)?;
     Ok(Json(store.save_group(Some(id), input.validated_name()?).await?))
+}
+
+#[derive(Deserialize)]
+struct GroupPosition {
+    before: Option<Uuid>,
+}
+
+async fn move_group(
+    State(store): State<Store>,
+    Path(id): Path<Uuid>,
+    headers: HeaderMap,
+    Json(position): Json<GroupPosition>,
+) -> Result<Json<Catalog>, ApiError> {
+    require_edit_header(&headers)?;
+    Ok(Json(store.move_group(id, position.before).await?))
 }
 
 async fn delete_group(

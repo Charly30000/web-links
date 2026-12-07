@@ -246,6 +246,24 @@ impl Store {
         Ok(Some(catalog.links.clone()))
     }
 
+    pub async fn move_group(&self, id: Uuid, before: Option<Uuid>) -> Result<Catalog, StoreError> {
+        let mut catalog = self.catalog.lock().await;
+        let position = |id| catalog.groups.iter().position(|group| group.id == id).ok_or(StoreError::GroupMissing);
+        let current = position(id)?;
+        let target = before.map(position).transpose()?.unwrap_or(catalog.groups.len());
+        let destination = if current < target { target - 1 } else { target };
+        if current == destination {
+            return Ok(catalog.clone());
+        }
+
+        let mut next = catalog.clone();
+        let moved = next.groups.remove(current);
+        next.groups.insert(destination, moved);
+        self.write_catalog(&next).await?;
+        *catalog = next;
+        Ok(catalog.clone())
+    }
+
     pub async fn save_group(&self, id: Option<Uuid>, name: String) -> Result<Catalog, StoreError> {
         let mut catalog = self.catalog.lock().await;
         validate_group(&catalog, id)?;
